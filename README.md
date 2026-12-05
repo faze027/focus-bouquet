@@ -55,6 +55,6 @@ Your GoatCounter dashboard then shows page visits plus these events:
 | `leave/after-15-30m`, … | The tab was closed, and how long the page had been open |
 | `leave/mid-session/timer-25m/after-5-15m`, … | The tab was closed while a session was still running |
 
-Returning visitors are recognised only by a date and a counter stored in their own browser — no ID or personal data is sent. Clearing browser data or switching device counts as a first visit. Leave events can be missed if the browser is killed, or on phones when the app is just swiped away.
+Returning visitors are recognised only by a date and a counter stored in their own browser — no ID or personal data is sent. Coming back within 30 minutes of leaving (or reloading) counts as the same visit. Clearing browser data or switching device counts as a first visit. Leave events can be missed if the browser is killed, or on phones when the app is just swiped away.
 
 Duration groups: `under-5m`, `5-15m`, `15-30m`, `30-60m`, `1-2h`, `2h-plus`.
