@@ -389,7 +389,7 @@ function setBloom(n,quiet){n=Math.max(0,Math.min(n,NF));const now=performance.no
  UNITS.forEach((u,k)=>{
   if(k<n&&(u.born<0||u.dying>=0)){u.born=now+st;u.dying=-1;st+=700}
   else if(k>=n&&u.born>=0&&u.dying<0)u.dying=now+(n?0:(NF-k)*25)});
- if(n>shown&&!quiet){chime([659.25,783.99,987.77],.035);pulseTimer();say(n+(n==1?' flower has':' flowers have')+' bloomed')}
+ if(n>shown&&!quiet){pulseTimer();say(n+(n==1?' flower has':' flowers have')+' bloomed')}
  shown=n}
 // ───────────────────────── soft chimes ─────────────────────────
 let AC=null,muted=store.get('fb-muted')==='1';
