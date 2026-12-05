@@ -688,6 +688,19 @@ function track(path,title){if(!GC_CODE||IS_LOCAL)return;const gc=window.goatcoun
 const bucket=min=>min<5?'under-5m':min<15?'5-15m':min<30?'15-30m':min<60?'30-60m':min<120?'1-2h':'2h-plus';
 const kind=()=>mode==='timer'?`timer-${durMin}m`:'stopwatch';
 let focusTicks=0; // one "focus-5min" event per 5 focused minutes → total focus time = count × 5 min
+// ── visits: first vs return (this browser only remembers a date and a count; no ID is ever sent) ──
+{const now=Date.now(),last=+store.get('fb-last')||0,n=(+store.get('fb-visits')||0)+1;
+ store.set('fb-last',String(now));store.set('fb-visits',String(n));
+ if(!last)track('visit/first','First visit');
+ else{const d=(now-last)/864e5,gap=d<1?'same-day':d<7?'1-7d':d<30?'7-30d':'30d-plus';
+  track(`visit/return/${gap}`,`Returned after ${gap}`);
+  track(`visits/${n<=2?'2nd':n<=5?'3-5':n<=10?'6-10':'10-plus'}`,`Visit number ${n}`)}}
+// ── leaving: how long the page was open, and whether a session was still running (sent once, on tab close) ──
+let leftSent=false;
+addEventListener('pagehide',()=>{if(leftSent)return;leftSent=true;
+ track(`leave/after-${bucket(performance.now()/60000)}`,'Left the page');
+ if(state==='running'||state==='paused')track(`leave/mid-session/${kind()}/after-${bucket(elapsed()/60)}`,'Left during a session')});
+addEventListener('pageshow',e=>{if(e.persisted)leftSent=false}); // back/forward cache: page came back, so a later close counts again
 const $=id=>document.getElementById(id),meta=$('meta'),panel=$('panel'),card=$('card');
 let state='idle',mode=store.get('fb-mode')==='stopwatch'?'stopwatch':'timer',durMin=+(store.get('fb-dur')||25),focusMs=0,runFrom=0,armT=0,progDisp=0,lockedSec=0;
 if(!(durMin>=5&&durMin<=240))durMin=25;
