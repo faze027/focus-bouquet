@@ -20,19 +20,19 @@ window.FB_ANALYTICS = { goatcounter: "focusbouquet" };
 <style>
 html,body{margin:0;height:100%;background:#020203;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}canvas{display:block;touch-action:none}
 :root{--lily:#ee3d7e;--petal:#f7a9c9;--blush:#fbd0e2;--moon:#e9e2f2;--pad:10px}
-#panel,#card{position:fixed;z-index:2;left:2vw;top:0;width:44vw;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:Quicksand,system-ui,sans-serif;color:var(--moon)}
+#panel,#card{box-sizing:border-box;padding:var(--fpad,0px) 0;position:fixed;z-index:2;left:calc(2vw + var(--fpad,0px));top:0;width:calc(44vw - var(--fpad,0px));height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:Quicksand,system-ui,sans-serif;color:var(--moon)}
 #panel{transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.7,.2,1)}
 #panel.away{opacity:0;transform:translateY(18px) scale(.97)}
 #panel.away *{pointer-events:none!important}
 .float{animation:float 9s ease-in-out infinite}
 #inner{display:flex;flex-direction:column;align-items:center;gap:10px;transform:translate3d(var(--px,0),var(--py,0),0);transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 @keyframes float{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
-#timerWrap{width:max(220px,min(36vw,460px,calc(100vh - 320px)));aspect-ratio:1}
+#timerWrap{width:max(200px,min(36vw,460px,calc(100vh - 320px - 2*var(--fpad,0px))));aspect-ratio:1}
 #timerWrap{position:relative}#sparks{position:absolute;left:-22%;top:-22%;width:144%;height:144%;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(#000 72%,transparent 88%);mask-image:linear-gradient(#000 72%,transparent 88%)}
 #timer{position:relative;z-index:1;width:100%;height:100%;pointer-events:auto;touch-action:manipulation}
 #meta{min-height:1.4em;font-size:14px;font-weight:600;letter-spacing:.04em;color:#cdbfd6;text-align:center;margin:-4px 0 14px}
 #meta b{color:var(--petal);font-weight:700}
-.row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;row-gap:0;margin:-6px 0;max-width:min(44vw,560px);max-height:200px;transition:opacity .5s,transform .55s cubic-bezier(.3,.7,.2,1),max-height .55s,margin .55s}
+.row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;row-gap:0;margin:-6px 0;max-width:min(calc(44vw - var(--fpad,0px)),560px);max-height:200px;transition:opacity .5s,transform .55s cubic-bezier(.3,.7,.2,1),max-height .55s,margin .55s}
 .row.off .dbtn{pointer-events:none}
 .row.off{opacity:0;transform:translateY(-6px) scale(.96);max-height:0;margin:-10px 0;pointer-events:none}
 /* pointillism dot-pill buttons: a real <button> wrapping a dot canvas */
@@ -51,18 +51,21 @@ html,body{margin:0;height:100%;background:#020203;overflow:hidden;-webkit-tap-hi
 #card.on .dbtn,#card.on canvas{pointer-events:auto}
 #card .line{margin:0;font-size:15px;font-weight:600;letter-spacing:.03em;color:#b8aac2}
 #card .line.soft{color:#e3a9c4;margin:2px 0 10px}
+#frame{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#snd{margin:var(--fpad,0) var(--fpad,0) 0 0}
 #confetti{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-aspect-ratio:19/20){
- #panel,#card{left:0;width:100%;height:auto;min-height:44%;top:auto;bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));align-items:flex-end}
+ #panel,#card{left:0;width:100%;height:auto;min-height:44%;top:auto;bottom:0;padding-bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--fpad,0px));align-items:flex-end}
  #inner{gap:6px}#timerWrap{width:min(66vw,27vh,330px)}
  .row{max-width:96vw}#meta{font-size:13px;margin:-2px 0 10px}
- #card .ci{padding-bottom:8px}
+ #card .ci{padding-bottom:20px}
 }
 @media (prefers-reduced-motion:reduce){.float{animation:none}#inner{transition:none}}
 </style></head>
 <body>
 <button id="snd" aria-label="Mute sounds" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<canvas id="frame" aria-hidden="true"></canvas>
 <div id="panel"><div class="float"><div id="inner">
  <div id="timerWrap"><canvas id="sparks" aria-hidden="true"></canvas><canvas id="timer" role="img" aria-label="Focus timer"></canvas></div>
  <div id="meta"></div>
@@ -401,7 +404,7 @@ function chime(notes,vol=.05,gap=.11){if(muted)return;try{AC=AC||new(window.Audi
 const live=document.getElementById('live');const say=m=>{live.textContent=m};
 const narrowQ=matchMedia('(max-aspect-ratio:19/20)');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let fontsReady=false;
+let fontsReady=false,FPAD=0; // FPAD: width of the floral frame band (set by drawFrame)
 
 // ───────────────────────── pointillism dot-pill buttons (your button style) ─────────────────────────
 const BP={foliage:['#1B4332','#2D6A4F','#386641','#4A7C59','#143124'],magentaLily:['#C2185B','#D81B60','#AD1457','#E91E63','#9C1149'],
@@ -435,7 +438,7 @@ function dotButton(id,o){const el=document.getElementById(id),cv=document.create
  BTNS.push(b);return b}
 function setLabel(b,label,aria){if(b.label===label)return;b.label=label;b.aria=aria||label;b.el.setAttribute('aria-label',b.aria);buildBtn(b)}
 function buildBtn(b){if(!fontsReady)return;
- const k=narrowQ.matches?(b.kind==='small'?.74:.86):1,primary=b.kind==='primary',h=Math.round((primary?60:b.kind==='small'?46:48)*k),fs=Math.round(h*(primary?.45:.5)),pad=narrowQ.matches&&b.kind==='small'?7:10;
+ const avl=innerWidth-2*FPAD-44,k=narrowQ.matches?(b.kind==='small'?Math.min(.74,.74*avl/349):Math.min(.86,.86*avl/262)):1, /* rows shrink to fit between the side garlands */primary=b.kind==='primary',h=Math.round((primary?60:b.kind==='small'?46:48)*k),fs=Math.round(h*(primary?.45:.5)),pad=narrowQ.matches&&b.kind==='small'?7:10;
  const font=`700 ${fs}px Quicksand, system-ui, sans-serif`;
  const mc=document.createElement('canvas').getContext('2d');mc.font=font;const tw=mc.measureText(b.label).width;
  const w=Math.round(Math.max(h*1.6,tw+h*(primary?1.05:.85))),ow=w+pad*2,oh=h+pad*2,d=Math.min(devicePixelRatio||1,2);
@@ -643,7 +646,7 @@ function lavArt(o,x0,y0,ang,rs){for(let k=0;k<8;k++){const d=(k-3.5)*2.9*rs,s=(k
 function pearlArt(o,x0,y0,n,sp,rs){for(let p=0;p<n;p++){const a=Math.random()*PI*2,r=2+Math.random()*sp;put(o,x0+Math.cos(a)*r,y0+Math.sin(a)*r,(1.4+Math.random()*.8)*rs,pick(BP.babysBreath),'pearl')}}
 function tinyBloom(o,x0,y0,r,cols,rs){for(let k=0;k<5;k++){const a=k/5*PI*2-PI/2;put(o,x0+Math.cos(a)*r,y0+Math.sin(a)*r,1.6*rs,pick(cols))}put(o,x0,y0,1.4*rs,pick(BP.stamenAmber))}
 function buildCard(){if(!fontsReady)return;
- const w=Math.round(narrowQ.matches?Math.min(innerWidth*.92,420):Math.min(innerWidth*.4,500)),rs=Math.max(.75,Math.min(1.2,w/440)),now=performance.now();
+ const w=Math.round(narrowQ.matches?Math.min(innerWidth-2*FPAD-16,420):Math.min(innerWidth*.4-FPAD,500)),rs=Math.max(.75,Math.min(1.2,w/440)),now=performance.now();
  // title: a garland arch of dot flowers over dotted "congrats"
  const A=ART[0],h1=Math.round(w*.5);artSize(A,w,h1);const cx=w/2;
  const arch=x=>h1*.13+h1*.16*((x-cx)/(w*.42))**2;
@@ -738,7 +741,7 @@ function finish(e){track(`complete/${kind()}`+(mode==='stopwatch'?`/${bucket(e/6
  t0=performance.now();ui();
  $('lockMsg').textContent=shown?'you deserve the flowers':'keep going next time to grow your first flower';
  $('lockSr').textContent=`Congrats. You locked in for ${fmtDown(lockedSec)}. ${shown} flower${shown==1?'':'s'} bloomed.`;
- buildCard();
+ buildCard();fitCard();
  chime([523.25,659.25,783.99,1046.5,1318.5],.05,.16);pulseTimer(3);
  setTimeout(()=>{if(state==='done')celebrate()},700);
  say(`Congrats for locking in for ${fmtDown(lockedSec)}. You deserve the flowers.`)}
@@ -794,8 +797,56 @@ function tick(now){
  for(const b of BTNS)drawBtn(b);
  drawSparks(now);drawConfetti();drawCard(now);
  requestAnimationFrame(tick)}
+// ── floral frame: the timer wreath's garland, stretched around the edges of the screen ──
+const fc=$('frame'),fx=fc.getContext('2d');
+function drawFrame(){const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,2);
+ fc.width=Math.round(W*d);fc.height=Math.round(H*d);fx.setTransform(d,0,0,d,0,0);fx.clearRect(0,0,W,H);
+ const sc=Math.max(.42,Math.min(1,Math.min(W,H)/900)),rs=Math.max(.6,Math.min(1.1,sc*1.1)),m=Math.round(30*sc+(sc<.6?2:8)),rr=60*sc;
+ FPAD=Math.round(m+26*sc+4); // inner edge of the garland: path inset + flower/leaf reach + breathing room
+ document.documentElement.style.setProperty('--fpad',FPAD+'px');
+ const dot=(x,y,r,c,a=1)=>{fx.globalAlpha=a;fx.fillStyle=c;fx.beginPath();fx.arc(x,y,r,0,PI*2);fx.fill()};
+ // rounded-rectangle path inset by m: t∈[0,1) → point + outward angle
+ const w=W-2*m-2*rr,h=H-2*m-2*rr,arc=PI*rr/2,L=2*w+2*h+4*arc;
+ const at=t=>{let s=((t%1)+1)%1*L;const seg=[[w,0],[arc,1],[h,2],[arc,3],[w,4],[arc,5],[h,6],[arc,7]];
+  for(const[len,k]of seg){if(s<=len){const u=s;switch(k){
+   case 0:return[m+rr+u,m,-PI/2];case 2:return[W-m,m+rr+u,0];case 4:return[W-m-rr-u,H-m,PI/2];case 6:return[m,H-m-rr-u,PI];
+   default:{const c=[[W-m-rr,m+rr,-PI/2],[W-m-rr,H-m-rr,0],[m+rr,H-m-rr,PI/2],[m+rr,m+rr,PI]][(k-1)/2],a=c[2]+u/rr;return[c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr,a]}}}s-=len}return[m,m,0]};
+ // 1. foliage garland
+ const nG=Math.round(L/2.6);for(let i=0;i<nG;i++){const[x,y,a]=at(i/nG),o=(Math.random()-.5)*16*sc;
+  dot(x+Math.cos(a)*o,y+Math.sin(a)*o,(1.6+Math.random()*1.1)*rs,Math.random()<.16?pick(BP.limeVein):pick(BP.foliage))}
+ // 2. leaf sprays, alternating sides of the garland
+ const nL=Math.max(12,Math.round(L/(120*Math.max(sc,.6))));for(let i=0;i<nL;i++){const[bx,by,a]=at((i+.5)/nL),ang=a+PI/2+(i%2?-1:1)*1.0+(i%2?PI:0),len=26*sc,lw=11*sc;
+  for(let st=0;st<=14;st++){const u=st/14,pf=Math.sin(u*PI),lx=u*len,sp=pf*lw*.5,rows=Math.max(1,Math.round(pf*2));
+   for(let r=-rows;r<=rows;r++){const ly=r/Math.max(1,rows)*sp;dot(bx+lx*Math.cos(ang)-ly*Math.sin(ang),by+lx*Math.sin(ang)+ly*Math.cos(ang),(1.5+Math.random()*.75)*rs,r===0?pick(BP.limeVein):pick(BP.foliage))}}}
+ // 3. lavender sprigs and baby's-breath pearls between the blooms
+ const nS=Math.max(16,Math.round(L/(90*Math.max(sc,.6))));for(let i=0;i<nS;i++){const[lx,ly,a]=at((i+.25)/nS),an=a+PI/2;
+  if(i%2){for(let k=0;k<8;k++){const dd=(k-3.5)*3*sc,s2=(k%2?-1:1)*2.4*sc;dot(lx+Math.cos(an)*dd-Math.sin(an)*s2,ly+Math.sin(an)*dd+Math.cos(an)*s2,(1.65+Math.random()*.7)*rs,pick(BP.lavender))}}
+  else for(let p=0;p<6;p++){const pa=Math.random()*PI*2,pr=2+Math.random()*10*sc;dot(lx+Math.cos(pa)*pr,ly+Math.sin(pa)*pr,(1.5+Math.random()*.9)*rs,pick(BP.babysBreath))}}
+ // 4. focal lilies and roses: one in every corner, more along the edges as the screen grows
+ const lily=(x0,y0,rad,cols,rot)=>{for(let p=0;p<5;p++){const ba=p/5*PI*2+rot;for(let r=1;r<=4;r++){const dist=r/4*rad,n=r+1;for(let q=0;q<n;q++){const a=ba+((q/(n-1||1))-.5)*.56;
+   dot(x0+Math.cos(a)*dist,y0+Math.sin(a)*dist,(1.65+Math.random()*.85)*rs,r===4?'#F48FB1':(q===Math.floor(n/2)&&r<=2?pick(BP.limeVein):pick(cols)))}}}
+  for(let c=0;c<6;c++){const a=c/6*PI*2,dd=2.2+Math.random()*2.8;dot(x0+Math.cos(a)*dd,y0+Math.sin(a)*dd,(1.6+Math.random()*.5)*rs,c%2?pick(BP.limeVein):pick(BP.stamenAmber))}};
+ const rose=(x0,y0,rad,cols)=>{const ga=PI*(3-Math.sqrt(5));for(let i=0;i<42;i++){const r=rad*Math.sqrt(i/42),th=i*ga;dot(x0+Math.cos(th)*r,y0+Math.sin(th)*r,(1.5+i/42*1.1)*rs,i<9?'#4A0812':pick(cols))}};
+ const corners=[w+arc/2,w+arc+h+arc/2,2*w+2*arc+h+arc/2,2*w+3*arc+2*h+arc/2].map(v=>v/L);
+ corners.forEach((t,i)=>{const[x,y]=at(t);lily(x,y,24*sc,i%2?BP.magentaLily:BP.magentaLily,i*.7)});
+ const cols=[BP.crimsonRose,BP.terracottaRose,BP.magentaLily,BP.crimsonRose,BP.terracottaRose];
+ for(let e=0;e<4;e++){const t0=corners[(e+3)%4],t1=corners[e]+(e===0?1:0),span=(t1-t0+1)%1||1,len=span*L,n=Math.max(1,Math.round(len/(260*Math.max(sc,.55))));
+  for(let j=1;j<=n;j++){const[x,y,a]=at(t0+span*j/(n+1)),k=(e*3+j)%cols.length;(j%2?rose:(x0,y0,rad,c)=>lily(x0,y0,rad,c,a))(x,y,(j%2?19:21)*sc,cols[k])}}
+ fx.globalAlpha=1}
+drawFrame();
+// keep the whole control column inside the frame: first shrink the timer, then scale the column if it still won't fit
+let idleExtra=0;
+function fitCard(){const ci=document.querySelector('#card .ci');ci.style.scale='';const narrow=narrowQ.matches;
+ const avail=narrow?innerHeight*.62-FPAD-24:innerHeight-2*FPAD-44,h=ci.offsetHeight;
+ if(h>avail){ci.style.transformOrigin=narrow?'50% 100%':'50% 50%';ci.style.scale=Math.max(.5,avail/h).toFixed(3)}}
+function fitPanel(){const tw=$('timerWrap'),narrow=narrowQ.matches;tw.style.width='';inner.style.scale='';
+ if(state==='idle'||!idleExtra)idleExtra=inner.offsetHeight-tw.offsetWidth; // height of everything but the timer, measured with all rows showing
+ const avail=narrow?innerHeight*.6-FPAD-14:innerHeight-2*FPAD-40; /* room for the gentle float + parallax */let w=tw.offsetWidth;
+ if(w>avail-idleExtra){w=Math.max(narrow?150:170,Math.floor(avail-idleExtra));tw.style.width=w+'px'}
+ const need=idleExtra+w;if(need>avail){inner.style.transformOrigin=narrow?'50% 100%':'50% 50%';inner.style.scale=Math.max(.5,avail/need).toFixed(3)}
+ tsize()}
 let wasNarrow=narrowQ.matches;
-addEventListener('resize',()=>{tsize();confSize();if(narrowQ.matches!==wasNarrow){wasNarrow=narrowQ.matches;BTNS.forEach(buildBtn)}if(state==='done')buildCard()});
-document.fonts.load('700 80px Quicksand').catch(()=>{}).finally(()=>{fontsReady=true;tsize();BTNS.forEach(buildBtn)});
+addEventListener('resize',()=>{drawFrame();tsize();confSize();if(narrowQ.matches!==wasNarrow||narrowQ.matches){wasNarrow=narrowQ.matches;BTNS.forEach(buildBtn)} /* phone pills track the frame width */fitPanel();if(state==='done'){buildCard();fitCard()}});
+document.fonts.load('700 80px Quicksand').catch(()=>{}).finally(()=>{fontsReady=true;tsize();BTNS.forEach(buildBtn);fitPanel()});
 ui();tsize();confSize();requestAnimationFrame(tick);
 </script></body></html>

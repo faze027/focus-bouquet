@@ -6,3 +6,6 @@
 Thumbs.db
 desktop.ini
 .vscode/
+
+# local-only copy of the app without the floral screen frame
+index-no-frame.html
